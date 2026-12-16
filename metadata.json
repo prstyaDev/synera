@@ -1,0 +1,6 @@
+{
+  "name": "SYNERA",
+  "description": "Mobile-to-VPS coding assistant and WhatsApp gateway powered by modular skills.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

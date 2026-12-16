@@ -1,0 +1,33 @@
+{
+  "name": "synera",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "node -e \"require('node:http').createServer((_,res)=>{res.writeHead(200,{'content-type':'text/plain; charset=utf-8','x-content-type-options':'nosniff'});res.end('SYNERA v0.1.0 core ready');}).listen(process.env.PORT||3000)\"",
+    "build": "tsc -b && chmod +x apps/cli/dist/index.js",
+    "start": "node -e \"require('node:http').createServer((_,res)=>{res.writeHead(200,{'content-type':'text/plain; charset=utf-8','x-content-type-options':'nosniff'});res.end('SYNERA v0.1.0 core ready');}).listen(process.env.PORT||3000)\"",
+    "test": "tsx --test 'packages/core/src/**/*.test.ts' 'apps/cli/src/**/*.test.ts'",
+    "lint": "eslint .",
+    "synera": "node ./apps/cli/dist/index.js",
+    "clean": "tsc -b --clean"
+  },
+  "dependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/better-sqlite3": "^9.6.0",
+    "better-sqlite3": "^13.2.0",
+    "globals": "^17.15.0",
+    "node-pty": "^1.1.0",
+    "tsx": "^4.23.16",
+    "typescript-eslint": "^8.76.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "eslint": "9.39.1",
+    "typescript": "5.9.3"
+  }
+}

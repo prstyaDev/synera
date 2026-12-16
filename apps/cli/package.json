@@ -1,0 +1,23 @@
+{
+  "name": "@synera/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "synera": "./dist/index.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -b",
+    "start": "node ./dist/index.js",
+    "clean": "rm -rf dist tsconfig.tsbuildinfo"
+  },
+  "dependencies": {
+    "@synera/core": "0.1.0",
+    "@synera/gateway-whatsapp": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20"
+  }
+}
