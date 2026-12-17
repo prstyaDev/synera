@@ -28,6 +28,11 @@ function createFixture(overrides?: Partial<CoreConfig>) {
     defaultTimeoutMs: 5000,
     pendingTtlMs: 5000,
     countryCode: '62',
+    allowSelfChat: false,
+    waLogLevel: 'silent',
+    cleanupIntervalMs: 900_000,
+    tmpMaxAgeMs: 900_000,
+    auditRetentionDays: 30,
     ...overrides,
   };
 

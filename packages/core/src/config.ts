@@ -27,6 +27,17 @@ const envSchema = z.object({
     .trim()
     .regex(/^\d{1,4}$/)
     .default('62'),
+  SYNERA_WA_PAIR_PHONE: noNullString.optional(),
+  SYNERA_ALLOW_SELF_CHAT: z
+    .enum(['true', 'false', '1', '0'])
+    .default('false')
+    .transform((v) => v === 'true' || v === '1'),
+  SYNERA_WA_LOG_LEVEL: z
+    .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+    .default('silent'),
+  SYNERA_CLEANUP_INTERVAL_MS: z.coerce.number().int().min(10_000).max(86_400_000).default(900_000),
+  SYNERA_TMP_MAX_AGE_MS: z.coerce.number().int().min(10_000).max(86_400_000).default(900_000),
+  SYNERA_AUDIT_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
 });
 
 export function resolveConfig(
@@ -55,5 +66,11 @@ export function resolveConfig(
     defaultTimeoutMs: parsed.SYNERA_DEFAULT_TIMEOUT_MS,
     pendingTtlMs: parsed.SYNERA_PENDING_TTL_MS,
     countryCode: parsed.SYNERA_COUNTRY_CODE,
+    waPairPhone: parsed.SYNERA_WA_PAIR_PHONE,
+    allowSelfChat: parsed.SYNERA_ALLOW_SELF_CHAT,
+    waLogLevel: parsed.SYNERA_WA_LOG_LEVEL,
+    cleanupIntervalMs: parsed.SYNERA_CLEANUP_INTERVAL_MS,
+    tmpMaxAgeMs: parsed.SYNERA_TMP_MAX_AGE_MS,
+    auditRetentionDays: parsed.SYNERA_AUDIT_RETENTION_DAYS,
   };
 }

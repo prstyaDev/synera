@@ -42,6 +42,8 @@ export function normalizePhoneToJid(input: string, defaultCountryCode = '62'): s
       throw new Error('Format JID @s.whatsapp.net tidak valid.');
     }
     rawNumber = deviceMatch[1];
+  } else if (!/^[\d\s+\-().]+$/.test(rawNumber)) {
+    throw new Error('Nomor WhatsApp mengandung karakter yang tidak valid.');
   }
 
   let digits = rawNumber.replace(/[^\d]/g, '');
@@ -64,4 +66,13 @@ export function normalizeSenderId(input: string, defaultCountryCode = '62'): str
     return normalizeLid(trimmed);
   }
   return normalizePhoneToJid(trimmed, defaultCountryCode);
+}
+
+/**
+ * Normalizes a WhatsApp phone number into pure digits (no +, spaces, or @suffix)
+ * as required by Baileys `requestPairingCode`.
+ */
+export function normalizePairPhone(input: string, defaultCountryCode = '62'): string {
+  const jid = normalizePhoneToJid(input, defaultCountryCode);
+  return jid.slice(0, -WA_USER_SUFFIX.length);
 }

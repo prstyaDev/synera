@@ -123,6 +123,6 @@ export function formatInitReport(result: InitResult): string {
   }
 
   lines.push('');
-  lines.push('Lanjut uji coba lokal: `synera sim` atau `synera exec "<instruksi>"`');
+  lines.push('Lanjut uji coba lokal: `synera sim` atau hubungkan WhatsApp dengan `synera start` (atau `synera start --pair-phone <nomor-bot>`).');
   return lines.join('\n');
 }

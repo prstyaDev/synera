@@ -1,21 +1,35 @@
 import { execFileSync } from 'node:child_process';
+import { buildSafeEnv } from './agent/agent-runner.js';
 import type { DependencyCheck } from './types.js';
+import { stripAnsi } from './utils/ansi.js';
+
+function sanitizeVersionLine(raw: string | undefined): string | undefined {
+  if (!raw) {
+    return undefined;
+  }
+  const clean = stripAnsi(raw.replaceAll('\0', '')).trim();
+  return clean.length > 0 ? clean.slice(0, 120) : undefined;
+}
 
 function probeCommand(command: string, versionArgs: string[] = ['--version']): {
   found: boolean;
   version?: string;
 } {
+  if (!command || command.includes('\0')) {
+    return { found: false };
+  }
   try {
     const out = execFileSync(command, versionArgs, {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
       timeout: 3000,
+      env: buildSafeEnv(process.env),
     });
     const firstLine = out
       .split(/\r?\n/)
       .map((line) => line.trim())
       .find((line) => line.length > 0);
-    return { found: true, version: firstLine };
+    return { found: true, version: sanitizeVersionLine(firstLine) };
   } catch (err) {
     const code = (err as NodeJS.ErrnoException).code;
     if (code === 'ENOENT') {
@@ -29,7 +43,7 @@ function probeCommand(command: string, versionArgs: string[] = ['--version']): {
       .map((line) => line.trim())
       .find((line) => line.length > 0);
     if (typeof (err as { status?: unknown }).status === 'number') {
-      return { found: true, version: combined };
+      return { found: true, version: sanitizeVersionLine(combined) };
     }
     return { found: false };
   }

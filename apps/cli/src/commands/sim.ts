@@ -99,7 +99,13 @@ export async function runInteractiveSim(options: SimOptions): Promise<number> {
   }
 
   const db = new SyneraDatabase(config.dbPath);
-  const senderJid = resolveSimSender(db, config, from);
+  let senderJid: string;
+  try {
+    senderJid = resolveSimSender(db, config, from);
+  } catch (err) {
+    db.close();
+    throw err;
+  }
   const runner = new AgentRunner({
     bin: config.agentBin,
     defaultArgs: config.agentArgs,
@@ -134,8 +140,15 @@ export async function runInteractiveSim(options: SimOptions): Promise<number> {
     onProactiveMessage: printAsync,
   });
 
-  const recovery = engine.start();
-  console.log('=== SYNERA Local Chat Simulator (Minggu 1) ===');
+  let recovery: ReturnType<CoreEngine['start']>;
+  try {
+    recovery = engine.start();
+  } catch (err) {
+    rl.close();
+    db.close();
+    throw err;
+  }
+  console.log('=== SYNERA Local Chat Simulator ===');
   console.log(`Pengirim  : ${senderJid}`);
   console.log(`Agent CLI : ${config.agentBin}`);
   if (recovery.clearedPtyPrompts > 0) {

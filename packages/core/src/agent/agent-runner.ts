@@ -167,7 +167,7 @@ const DEFAULT_ENV_DENY_KEYS = new Set([
   'OAUTH_CLIENT_SECRET',
 ]);
 
-function buildSafeEnv(
+export function buildSafeEnv(
   base: Record<string, string | undefined>,
 ): Record<string, string> {
   const result: Record<string, string> = {};

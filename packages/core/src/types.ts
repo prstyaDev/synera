@@ -157,6 +157,8 @@ export interface ActiveTaskInfo {
   awaitingPrompt: boolean;
 }
 
+export type WaLogLevel = 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent';
+
 export interface CoreConfig {
   dbPath: string;
   workspacesDir: string;
@@ -168,6 +170,18 @@ export interface CoreConfig {
   defaultTimeoutMs: number;
   pendingTtlMs: number;
   countryCode: string;
+  waPairPhone?: string;
+  allowSelfChat: boolean;
+  waLogLevel: WaLogLevel;
+  cleanupIntervalMs: number;
+  tmpMaxAgeMs: number;
+  auditRetentionDays: number;
+}
+
+export interface MaintenanceReport {
+  prunedPending: number;
+  prunedAuditLogs: number;
+  removedTempFiles: number;
 }
 
 export interface DependencyCheck {

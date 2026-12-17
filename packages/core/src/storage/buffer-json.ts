@@ -40,7 +40,7 @@ export const bufferJsonCodec: JsonCodec = {
   },
 
   reviver(key: string, value: unknown): unknown {
-    if (key === '__proto__') {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
       return undefined;
     }
     if (isObjectRecord(value) && (value.buffer === true || value.type === 'Buffer')) {

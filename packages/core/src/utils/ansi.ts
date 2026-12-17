@@ -44,7 +44,7 @@ const CONFIRM_TOKEN_PATTERNS: RegExp[] = [
   /\b(?:continue|proceed|confirm|overwrite|replace|delete|remove|install|apply|approve|allow|trust)\b[^?]*\?\s*$/i,
 ];
 
-const URL_QUERY_END = /https?:\/\/\S*\?[^\s]*$/;
+const URL_QUERY_END = /https?:\/\/[^\s?]+\?[^\s]*$/;
 
 /**
  * Detects whether the last non-empty terminal line looks like an interactive

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { resolveConfig, splitArgs, type CoreConfig } from '@synera/core';
-import { GATEWAY_PENDING_MESSAGE } from '@synera/gateway-whatsapp';
+import { resolveConfig, splitArgs, stripAnsi, type CoreConfig } from '@synera/core';
 import { formatInitReport, runInit } from './commands/init.js';
 import { runInteractiveSim, runOneShotExec } from './commands/sim.js';
+import { runStart } from './commands/start.js';
 import { runStatusReport } from './commands/status.js';
 
 function printCliHelp(): void {
@@ -18,7 +18,8 @@ function printCliHelp(): void {
       '  synera status [--db <path>] [--workspaces <dir>]',
       '  synera sim [--from <nomor>] [--agent <bin>] [--agent-args="<args>"]',
       '  synera exec "<pesan>" [--from <nomor>] [--agent <bin>] [--agent-args="<args>"]',
-      '  synera start       (Gateway WhatsApp — hadir di Minggu 2)',
+      '  synera start [--pair-phone <nomor-bot>] [--allow-self-chat] [--reset-auth]',
+      '               [--db <path>] [--workspaces <dir>] [--agent <bin>] [--agent-args="<args>"]',
       '  synera skill       (Manajemen SKILL.md — hadir di Minggu 3)',
       '  synera help',
     ].join('\n'),
@@ -141,7 +142,26 @@ async function main(): Promise<void> {
   }
 
   if (command === 'start') {
-    console.log(GATEWAY_PENDING_MESSAGE);
+    const { values } = parseArgs({
+      args: rest,
+      options: {
+        'pair-phone': { type: 'string' },
+        'allow-self-chat': { type: 'boolean' },
+        'reset-auth': { type: 'boolean', default: false },
+        db: { type: 'string' },
+        workspaces: { type: 'string' },
+        agent: { type: 'string' },
+        'agent-args': { type: 'string' },
+      },
+      allowPositionals: false,
+    });
+    const config = applyOverrides(baseConfig, values);
+    process.exitCode = await runStart({
+      config,
+      pairPhone: values['pair-phone'],
+      allowSelfChat: values['allow-self-chat'],
+      resetAuth: values['reset-auth'],
+    });
     return;
   }
 
@@ -150,11 +170,11 @@ async function main(): Promise<void> {
     return;
   }
 
-  console.error(`Perintah "${command}" belum dikenal. Coba \`synera help\`.`);
+  console.error(`Perintah "${stripAnsi(command)}" belum dikenal. Coba \`synera help\`.`);
   process.exitCode = 1;
 }
 
 main().catch((err) => {
-  console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
+  console.error(`Error: ${stripAnsi(err instanceof Error ? err.message : String(err))}`);
   process.exitCode = 1;
 });

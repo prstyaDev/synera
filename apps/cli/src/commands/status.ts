@@ -5,11 +5,12 @@ import {
   stripAnsi,
   type CoreConfig,
 } from '@synera/core';
+import { isAuthRegistered } from '@synera/gateway-whatsapp';
 
 export function runStatusReport(config: CoreConfig): string {
   const dbExists = config.dbPath === ':memory:' || fs.existsSync(config.dbPath);
   const lines: string[] = [
-    'Status SYNERA (v0.1.0-alpha · Minggu 1)',
+    'Status SYNERA (v0.1.0-alpha)',
     `• Database   : ${config.dbPath} (${dbExists ? 'ada' : 'belum dibuat'})`,
     `• Workspaces : ${config.workspacesDir}`,
     `• Agent CLI  : ${config.agentBin}`,
@@ -27,13 +28,16 @@ export function runStatusReport(config: CoreConfig): string {
     const users = db.listUsers();
     const recent = db.listRecentAuditLogs(3);
 
+    const waRegistered = isAuthRegistered(db);
     lines.push(`• Mode SQLite: ${db.getJournalMode().toUpperCase()} · FK ${db.getForeignKeysEnabled() ? 'ON' : 'OFF'}`);
     lines.push(
       `• Admin      : ${stats.userCount} (${users.map((u) => `${stripAnsi(u.name)} <${u.jid}>`).join(', ') || 'kosong'})`,
     );
     lines.push(`• Sesi aktif : ${stats.sessionCount}`);
     lines.push(`• Pending    : ${stats.activePendingCount} aksi menunggu konfirmasi`);
-    lines.push(`• WA Auth    : ${stats.authStateKeyCount} key tersimpan`);
+    lines.push(
+      `• WA Session : ${waRegistered ? 'tersimpan (siap sambung)' : 'belum dipairing'} (${stats.authStateKeyCount} entri)`,
+    );
     lines.push(`• Audit log  : ${stats.auditLogCount} total eksekusi`);
 
     if (recent.length > 0) {

@@ -13,3 +13,4 @@ export * from './storage/database.js';
 export * from './queue/user-queue.js';
 export * from './agent/agent-runner.js';
 export * from './engine/core-engine.js';
+export * from './maintenance.js';

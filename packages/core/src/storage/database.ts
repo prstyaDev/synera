@@ -1,6 +1,5 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import type {
@@ -164,19 +163,23 @@ export class SyneraDatabase {
     if (dbPath !== ':memory:') {
       const resolvedDb = path.resolve(dbPath);
       const dir = path.dirname(resolvedDb);
-      const sysTmp = path.resolve(os.tmpdir());
       const fsRoot = path.parse(dir).root;
-      if (dir !== sysTmp && dir !== fsRoot) {
+      if (dir !== fsRoot) {
         ensurePrivateDir(dir);
       }
-      try {
-        const stat = fs.lstatSync(resolvedDb);
-        if (stat.isSymbolicLink()) {
-          throw new Error(`Path database tidak boleh berupa symlink: ${resolvedDb}`);
-        }
-      } catch (err) {
-        if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
-          throw err;
+      for (const candidate of [resolvedDb, `${resolvedDb}-wal`, `${resolvedDb}-shm`]) {
+        try {
+          const stat = fs.lstatSync(candidate);
+          if (stat.isSymbolicLink()) {
+            throw new Error(`Path database tidak boleh berupa symlink: ${candidate}`);
+          }
+          if (stat.isDirectory()) {
+            throw new Error(`Path database tidak boleh berupa direktori: ${candidate}`);
+          }
+        } catch (err) {
+          if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+            throw err;
+          }
         }
       }
     }
@@ -185,6 +188,7 @@ export class SyneraDatabase {
     this.db.pragma('journal_mode = WAL');
     this.db.pragma('foreign_keys = ON');
     this.db.pragma('busy_timeout = 5000');
+    this.db.pragma('secure_delete = ON');
     this.db.exec(SCHEMA_SQL);
 
     if (dbPath !== ':memory:') {
@@ -433,7 +437,7 @@ export class SyneraDatabase {
       },
     );
 
-    tx(entries);
+    tx.immediate(entries);
   }
 
   getAuthState<T = unknown>(key: string, codec: JsonCodec = bufferJsonCodec): T | null {
@@ -446,6 +450,13 @@ export class SyneraDatabase {
     return deserializeBufferJson<T>(row.value, codec);
   }
 
+  hasAuthState(key: string): boolean {
+    const row = this.db
+      .prepare('SELECT 1 AS ok FROM wa_auth_state WHERE key = ?')
+      .get(key) as { ok: number } | undefined;
+    return Boolean(row);
+  }
+
   deleteAuthState(key: string): boolean {
     const info = this.db.prepare('DELETE FROM wa_auth_state WHERE key = ?').run(key);
     return info.changes > 0;
@@ -456,6 +467,18 @@ export class SyneraDatabase {
     const info = this.db
       .prepare("DELETE FROM wa_auth_state WHERE key LIKE ? ESCAPE '\\'")
       .run(`${escaped}%`);
+    return info.changes;
+  }
+
+  clearAllAuthState(): number {
+    const info = this.db.prepare('DELETE FROM wa_auth_state').run();
+    if (info.changes > 0 && this.dbPath !== ':memory:') {
+      try {
+        this.db.pragma('wal_checkpoint(TRUNCATE)');
+      } catch {
+        // Ignore checkpoint contention if another handle holds a read lock
+      }
+    }
     return info.changes;
   }
 

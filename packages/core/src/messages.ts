@@ -130,7 +130,7 @@ export const messages = {
   },
 
   commandConfirmNotReadyText(): string {
-    return 'Aksi konfirmasi perintah ini belum terpasang executor-nya di versi Minggu 1. Balas *3* buat batal ya.';
+    return 'Aksi konfirmasi perintah ini belum terpasang executor-nya di versi ini (hadir di Minggu 3). Balas *3* buat batal ya.';
   },
 
   agentDoneEmptyText(durationMs: number): string {

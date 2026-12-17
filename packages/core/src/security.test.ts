@@ -21,6 +21,8 @@ test('PoC: non-@s.whatsapp.net JIDs cannot spoof admin identity', () => {
     '6281234567890@c.us',
     '6281234567890:1:2@s.whatsapp.net',
     'admin+6281234567890@s.whatsapp.net',
+    'abc6281234567890',
+    '6281234567890;rm',
   ];
 
   for (const candidate of spoofed) {
@@ -64,8 +66,21 @@ test('PoC: SyneraDatabase rejects symlink dbPath, sets 0o600, and enforces CHECK
   fs.writeFileSync(realFile, '');
   fs.symlinkSync(realFile, linkDb);
 
+  const walDb = path.join(base, 'waltest', 'app.db');
+  fs.mkdirSync(path.dirname(walDb), { mode: 0o700 });
+  fs.symlinkSync(realFile, `${walDb}-wal`);
+  const shmDb = path.join(base, 'shmtest', 'app.db');
+  fs.mkdirSync(path.dirname(shmDb), { mode: 0o700 });
+  fs.symlinkSync(realFile, `${shmDb}-shm`);
+
   try {
     assert.throws(() => new SyneraDatabase(linkDb), /symlink/i);
+    assert.throws(() => new SyneraDatabase(walDb), /symlink/i);
+    assert.throws(() => new SyneraDatabase(shmDb), /symlink/i);
+    assert.throws(
+      () => new SyneraDatabase(path.join(os.tmpdir(), `synera-root-tmp-${Date.now()}.db`)),
+      UnsafeDirectoryError,
+    );
 
     const dbPath = path.join(base, 'secure', 'synera.db');
     const db = new SyneraDatabase(dbPath);
@@ -110,11 +125,13 @@ test('PoC: SyneraDatabase rejects symlink dbPath, sets 0o600, and enforces CHECK
   }
 });
 
-test('PoC: BufferJSON reviver strips __proto__ key', () => {
+test('PoC: BufferJSON reviver strips __proto__, constructor, and prototype keys', () => {
   const parsed = deserializeBufferJson<Record<string, unknown>>(
-    '{"__proto__":{"polluted":true},"ok":"yes"}',
+    '{"__proto__":{"polluted":true},"constructor":{"prototype":{"x":1}},"prototype":{"y":2},"ok":"yes"}',
   );
   assert.equal(Object.prototype.hasOwnProperty.call(parsed, '__proto__'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(parsed, 'constructor'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(parsed, 'prototype'), false);
   assert.equal(({} as { polluted?: boolean }).polluted, undefined);
   assert.equal(parsed.ok, 'yes');
 });
@@ -176,6 +193,11 @@ test('PoC: CoreEngine blocks swapped symlink cwd, spoofed group JID, null bytes,
     defaultTimeoutMs: 5000,
     pendingTtlMs: 5000,
     countryCode: '62',
+    allowSelfChat: false,
+    waLogLevel: 'silent',
+    cleanupIntervalMs: 900_000,
+    tmpMaxAgeMs: 900_000,
+    auditRetentionDays: 30,
   };
 
   const db = new SyneraDatabase(config.dbPath);
